@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>神箭手挑戰 (Web 版)</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <h1>🎯 神箭手挑戰</h1>
+    <div id="game-container">
+        <div id="target" onclick="shoot(event)">
+            </div>
+        <div id="score-display">總分: <span id="current-score">0</span></div>
+        <div id="message">點擊標靶開始射擊！</div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>                                                                                    body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    background-color: #f0f0f0;
+}
+
+#game-container {
+    position: relative;
+    width: 400px;
+    height: 400px;
+    border: 5px solid #333;
+    background-color: #1e8449; /* 綠色草地背景 */
+    cursor: crosshair; /* 準星滑鼠游標 */
+    margin-top: 20px;
+}
+
+#target {
+    /* 將標靶定位在容器的中心偏上 */
+    position: absolute;
+    top: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    /* 這裡使用多層陰影 (box-shadow) 來模擬同心圓靶環 */
+    box-shadow: 
+        /* 1分/2分 (白/外環) */
+        0 0 0 100px white,
+        /* 3分/4分 (黑) */
+        0 0 0 80px black,
+        /* 5分/6分 (藍) */
+        0 0 0 60px blue,
+        /* 7分/8分 (紅) */
+        0 0 0 40px red,
+        /* 9分/10分 (黃/靶心) */
+        0 0 0 20px yellow; 
+}
+
+#score-display {
+    margin-top: 20px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+#message {
+    margin-top: 10px;
+    font-size: 18px;
+    color: #cc0000;
+}
+
+/* 繪製箭頭落點的樣式 */
+.hit-mark {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background-color: black;
+    border-radius: 50%;
+    pointer-events: none; /* 讓點擊穿透到標靶上 */
+    transform: translate(-50%, -50%); /* 居中定位 */
+}                                                                                           let score = 0;
+const TARGET_RADIUS = 100; // CSS 中設置的標靶最大半徑 (200px/2)
+
+// 獲取元素
+const targetElement = document.getElementById('target');
+const scoreDisplay = document.getElementById('current-score');
+const messageDisplay = document.getElementById('message');
+
+/**
+ * 根據點擊位置計算得分
+ * @param {MouseEvent} event - 點擊事件對象
+ */
+function shoot(event) {
+    // 1. 獲取點擊相對於標靶元素左上角的位置
+    const clickX = event.offsetX;
+    const clickY = event.offsetY;
+
+    // 2. 計算標靶中心點 (標靶元素寬度/高度為 200px)
+    const centerX = targetElement.offsetWidth / 2;
+    const centerY = targetElement.offsetHeight / 2;
+
+    // 3. 計算點擊點到靶心的距離 (使用畢氏定理)
+    // d = sqrt((x1 - x2)^2 + (y1 - y2)^2)
+    const distance = Math.sqrt(
+        Math.pow(clickX - centerX, 2) + Math.pow(clickY - centerY, 2)
+    );
+
+    let points = 0;
+
+    // 4. 根據距離判斷分數
+    // 每環寬度為 20px (TARGET_RADIUS / 5 = 100 / 5 = 20)
+    if (distance <= 20) {
+        points = 10; // 靶心 (黃色內環)
+    } else if (distance <= 40) {
+        points = 8;  // 紅色內環 (我簡化為每 20px 一個分數，如果需要奇數分，邏輯需更複雜)
+    } else if (distance <= 60) {
+        points = 6;  // 藍色內環
+    } else if (distance <= 80) {
+        points = 4;  // 黑色內環
+    } else if (distance <= 100) {
+        points = 2;  // 白色內環
+    } else {
+        points = 0; // 脫靶
+    }
+
+    // 5. 更新分數和訊息
+    score += points;
+    scoreDisplay.textContent = score;
+
+    if (points > 0) {
+        messageDisplay.textContent = `命中！得分: ${points} 分！`;
+    } else {
+        messageDisplay.textContent = `脫靶 (0 分)。`;
+    }
+    
+    // 6. 繪製箭頭落點
+    drawHitMark(event.clientX, event.clientY);
+}
+
+/**
+ * 在點擊位置繪製一個小的黑色圓點模擬箭頭落點
+ * @param {number} x - 螢幕上的 X 座標
+ * @param {number} y - 螢幕上的 Y 座標
+ */
+function drawHitMark(x, y) {
+    const mark = document.createElement('div');
+    mark.className = 'hit-mark';
+    mark.style.left = `${x}px`;
+    mark.style.top = `${y}px`;
+    
+    // 將箭頭標記添加到整個遊戲容器 (body 或特定區域)
+    document.body.appendChild(mark); 
+    
+    // 設定計時器讓箭頭標記在一段時間後消失，避免畫面混亂
+    setTimeout(() => {
+        mark.remove();
+    }, 2000); 
+}
